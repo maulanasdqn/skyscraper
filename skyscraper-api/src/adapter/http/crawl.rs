@@ -11,6 +11,9 @@ use super::AppState;
 use crate::domain::entity::{CrawlRequest, CrawlResponse, ScrapeJobRequest};
 use crate::domain::job_status::JobStatus;
 
+#[utoipa::path(post, path = "/api/v1/crawl", tag = "Crawl",
+    security(("api_key" = [])), request_body = CrawlRequest,
+    responses((status = 201, body = CrawlResponse)))]
 pub async fn create_crawl(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,

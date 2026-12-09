@@ -9,32 +9,37 @@ use serde_json::{json, Value};
 
 use super::AppState;
 
+#[utoipa::path(get, path = "/api/v1/health", tag = "Health",
+    responses((status = 200, description = "Service health", body = Value)))]
 pub async fn health() -> Json<Value> {
     Json(json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION") }))
 }
 
-#[derive(Serialize)]
-struct ReadinessResponse {
-    status: &'static str,
-    version: &'static str,
-    checks: ReadinessChecks,
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct ReadinessResponse {
+    pub status: &'static str,
+    pub version: &'static str,
+    pub checks: ReadinessChecks,
 }
 
-#[derive(Serialize)]
-struct ReadinessChecks {
-    postgres: CheckResult,
-    redis: CheckResult,
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct ReadinessChecks {
+    pub postgres: CheckResult,
+    pub redis: CheckResult,
 }
 
-#[derive(Serialize)]
-struct CheckResult {
-    status: &'static str,
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct CheckResult {
+    pub status: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    latency_ms: Option<u64>,
+    pub latency_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
+    pub error: Option<String>,
 }
 
+#[utoipa::path(get, path = "/api/v1/health/ready", tag = "Health",
+    responses((status = 200, description = "Service ready", body = ReadinessResponse),
+              (status = 503, description = "Service degraded", body = ReadinessResponse)))]
 pub async fn readiness(State(state): State<Arc<AppState>>) -> impl IntoResponse {
     let (pg_result, redis_result) = tokio::join!(check_postgres(&state), check_redis(&state));
 

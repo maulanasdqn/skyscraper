@@ -12,7 +12,7 @@ use super::AppState;
 use crate::domain::entity::{Tenant, TenantPlan};
 use crate::domain::validation::{validate_email, validate_webhook_url};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ListQuery {
     #[serde(default = "default_page")]
     pub page: i64,
@@ -27,14 +27,14 @@ fn default_per_page() -> i64 {
     20
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateTenantRequest {
     pub email: String,
     #[serde(default)]
     pub plan: Option<TenantPlan>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdateTenantRequest {
     pub plan: Option<TenantPlan>,
     pub active: Option<bool>,
@@ -43,12 +43,12 @@ pub struct UpdateTenantRequest {
     pub concurrent_limit: Option<i32>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct ApiKeyResponse {
     pub api_key: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct TenantCreatedResponse {
     pub id: Uuid,
     pub email: String,
@@ -75,6 +75,9 @@ impl From<Tenant> for TenantCreatedResponse {
     }
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/tenants", tag = "Admin",
+    security(("api_key" = [])), params(ListQuery),
+    responses((status = 200, body = Vec<TenantCreatedResponse>)))]
 pub async fn list_tenants(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -85,6 +88,9 @@ pub async fn list_tenants(
     Ok(Json(tenants.into_iter().map(Into::into).collect()))
 }
 
+#[utoipa::path(post, path = "/api/v1/admin/tenants", tag = "Admin",
+    security(("api_key" = [])), request_body = CreateTenantRequest,
+    responses((status = 200, body = TenantCreatedResponse)))]
 pub async fn create_tenant(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -96,6 +102,10 @@ pub async fn create_tenant(
     Ok(Json(tenant.into()))
 }
 
+#[utoipa::path(patch, path = "/api/v1/admin/tenants/{id}", tag = "Admin",
+    security(("api_key" = [])), request_body = UpdateTenantRequest,
+    params(("id" = Uuid, Path, description = "Tenant ID")),
+    responses((status = 200, body = Value)))]
 pub async fn update_tenant(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -129,6 +139,10 @@ pub async fn update_tenant(
     Ok(Json(serde_json::json!({ "updated": true })))
 }
 
+#[utoipa::path(post, path = "/api/v1/admin/tenants/{id}/regenerate-key", tag = "Admin",
+    security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Tenant ID")),
+    responses((status = 200, body = ApiKeyResponse)))]
 pub async fn regenerate_key(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,

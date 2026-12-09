@@ -19,6 +19,11 @@ fn compute_etag(result: &serde_json::Value) -> String {
     format!("\"{hash:x}\"")
 }
 
+#[utoipa::path(get, path = "/api/v1/results/{job_id}", tag = "Results",
+    security(("api_key" = [])),
+    params(("job_id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, body = ScrapeJobResult),
+              (status = 304, description = "Not modified")))]
 pub async fn get_result(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -61,6 +66,10 @@ pub async fn get_result(
     Ok((StatusCode::OK, resp_headers, Json(Some(result))).into_response())
 }
 
+#[utoipa::path(get, path = "/api/v1/results/{job_id}/screenshot", tag = "Results",
+    security(("api_key" = [])),
+    params(("job_id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, description = "PNG image", content_type = "image/png")))]
 pub async fn get_screenshot(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,

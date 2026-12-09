@@ -11,6 +11,9 @@ use super::AppState;
 use crate::domain::entity::{CacheStats, CarrierInfo, Job, QueueStats};
 use crate::domain::job_status::JobStatus;
 
+#[utoipa::path(get, path = "/api/v1/admin/queue/stats", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = QueueStats)))]
 pub async fn queue_stats(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -19,7 +22,7 @@ pub async fn queue_stats(
     Ok(Json(result))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct RetryDeadQuery {
     #[serde(default = "default_retry_limit")]
     pub limit: usize,
@@ -29,6 +32,9 @@ fn default_retry_limit() -> usize {
     100
 }
 
+#[utoipa::path(post, path = "/api/v1/admin/queue/retry-dead", tag = "Admin",
+    security(("api_key" = [])), params(RetryDeadQuery),
+    responses((status = 200, body = Value)))]
 pub async fn retry_dead(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -38,6 +44,9 @@ pub async fn retry_dead(
     Ok(Json(serde_json::json!({ "retried": retried })))
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/carriers", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = Vec<CarrierInfo>)))]
 pub async fn list_carriers(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -46,6 +55,9 @@ pub async fn list_carriers(
     Ok(Json(carriers))
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/metrics", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = crate::infrastructure::metrics::Metrics)))]
 pub async fn metrics(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -53,6 +65,9 @@ pub async fn metrics(
     Json(state.metrics.snapshot())
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/cache", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = CacheStats)))]
 pub async fn cache_stats(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -61,6 +76,9 @@ pub async fn cache_stats(
     Ok(Json(result))
 }
 
+#[utoipa::path(delete, path = "/api/v1/admin/cache", tag = "Admin",
+    security(("api_key" = [])),
+    responses((status = 200, body = Value)))]
 pub async fn cache_flush(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,
@@ -69,7 +87,7 @@ pub async fn cache_flush(
     Ok(Json(serde_json::json!({ "flushed": flushed })))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct AdminJobsQuery {
     pub status: Option<JobStatus>,
     pub tenant_id: Option<uuid::Uuid>,
@@ -86,6 +104,9 @@ fn default_admin_per_page() -> i64 {
     50
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/jobs", tag = "Admin",
+    security(("api_key" = [])), params(AdminJobsQuery),
+    responses((status = 200, body = super::openapi::PaginatedJobs)))]
 pub async fn list_all_jobs(
     _admin: AdminAuth,
     State(state): State<Arc<AppState>>,

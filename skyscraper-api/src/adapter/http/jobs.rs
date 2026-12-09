@@ -15,7 +15,7 @@ use super::AppState;
 use crate::domain::entity::{Job, ScrapeJobRequest};
 use crate::domain::job_status::JobStatus;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct CreateJobRequest {
     #[serde(flatten)]
     pub scrape: ScrapeJobRequest,
@@ -33,7 +33,7 @@ fn default_max_retries() -> i32 {
     2
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ListJobsQuery {
     pub status: Option<JobStatus>,
     #[serde(default = "default_page")]
@@ -63,6 +63,9 @@ fn rate_limit_headers(limit: i32, remaining: i64, reset_epoch: i64) -> HeaderMap
     headers
 }
 
+#[utoipa::path(post, path = "/api/v1/jobs", tag = "Jobs",
+    security(("api_key" = [])), request_body = CreateJobRequest,
+    responses((status = 201, body = Job)))]
 pub async fn create_job(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -95,6 +98,9 @@ pub async fn create_job(
     Ok((StatusCode::CREATED, headers, Json(job)))
 }
 
+#[utoipa::path(get, path = "/api/v1/jobs", tag = "Jobs",
+    security(("api_key" = [])), params(ListJobsQuery),
+    responses((status = 200, body = super::openapi::PaginatedJobs)))]
 pub async fn list_jobs(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -114,6 +120,10 @@ pub async fn list_jobs(
     Ok(Json(PaginatedResponse::new(jobs, page, per_page, total)))
 }
 
+#[utoipa::path(get, path = "/api/v1/jobs/{id}", tag = "Jobs",
+    security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, body = Job)))]
 pub async fn get_job(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -123,6 +133,10 @@ pub async fn get_job(
     Ok(Json(job))
 }
 
+#[utoipa::path(delete, path = "/api/v1/jobs/{id}", tag = "Jobs",
+    security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, body = Value)))]
 pub async fn cancel_job(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,

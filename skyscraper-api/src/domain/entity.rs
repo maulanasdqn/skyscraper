@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use super::job_status::JobStatus;
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::Type, utoipa::ToSchema)]
 #[sqlx(type_name = "tenant_plan", rename_all = "lowercase")]
 #[serde(rename_all = "lowercase")]
 pub enum TenantPlan {
@@ -25,7 +25,7 @@ impl TenantPlan {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
 pub struct Tenant {
     pub id: Uuid,
     pub email: String,
@@ -39,7 +39,7 @@ pub struct Tenant {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
 pub struct Job {
     pub id: Uuid,
     pub tenant_id: Uuid,
@@ -58,7 +58,7 @@ pub struct Job {
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ScrapeJobRequest {
     pub url: String,
     #[serde(default)]
@@ -85,7 +85,7 @@ fn default_wait_ms() -> u32 {
     3000
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum WorkflowStep {
     Click {
@@ -104,7 +104,7 @@ pub enum WorkflowStep {
     },
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ProxyStrategy {
     #[default]
@@ -115,7 +115,7 @@ pub enum ProxyStrategy {
     None,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ProfileStrategy {
     #[default]
@@ -126,7 +126,7 @@ pub enum ProfileStrategy {
     Random,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ScrapeJobResult {
     pub final_url: String,
     pub http_status: i32,
@@ -141,7 +141,7 @@ pub struct ScrapeJobResult {
     pub attempts: i32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow, utoipa::ToSchema)]
 pub struct UsageRecord {
     pub id: Uuid,
     pub tenant_id: Uuid,
@@ -151,7 +151,7 @@ pub struct UsageRecord {
     pub recorded_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CarrierInfo {
     pub id: Uuid,
     pub name: String,

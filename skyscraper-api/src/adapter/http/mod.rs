@@ -7,6 +7,7 @@ pub mod jobs;
 pub mod jobs_extra;
 mod link_extract;
 pub mod middleware;
+pub mod openapi;
 pub mod pagination;
 pub mod results;
 pub mod tenants;
@@ -20,6 +21,8 @@ use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::trace::TraceLayer;
+use utoipa::OpenApi;
+use utoipa_swagger_ui::SwaggerUi;
 
 use crate::domain::port::{
     CarrierClient, JobQueue, JobRepository, ResponseCache, ScrapeService, TenantRepository,
@@ -77,6 +80,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/crawl", post(crawl::create_crawl));
 
     Router::new()
+        .merge(SwaggerUi::new("/docs").url(
+            "/api-docs/openapi.json",
+            openapi::ApiDoc::openapi(),
+        ))
+        .route("/scrape", post(jobs_extra::scrape_simple))
         .route("/api/v1/health", get(health::health))
         .route("/api/v1/health/ready", get(health::readiness))
         .nest("/api/v1/admin", admin_routes)

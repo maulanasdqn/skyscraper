@@ -6,7 +6,7 @@ pub struct PaginatedResponse<T: Serialize> {
     pub pagination: PaginationMeta,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct PaginationMeta {
     pub page: i64,
     pub per_page: i64,

@@ -2,14 +2,14 @@ use serde::{Deserialize, Serialize};
 
 use super::entity::{ProfileStrategy, ProxyStrategy};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct RateLimitInfo {
     pub limit: i32,
     pub remaining: i64,
     pub reset_epoch: i64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CrawlRequest {
     pub start_url: String,
     #[serde(default = "default_max_pages")]
@@ -37,20 +37,20 @@ fn default_max_depth() -> u32 {
     2
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CrawlResponse {
     pub crawl_id: uuid::Uuid,
     pub job_ids: Vec<uuid::Uuid>,
     pub pages_discovered: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct CacheStats {
     pub keys: u64,
     pub memory_bytes: u64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct QueueStats {
     pub pending: u64,
     pub pending_high: u64,

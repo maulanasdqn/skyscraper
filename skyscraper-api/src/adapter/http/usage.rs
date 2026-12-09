@@ -9,13 +9,16 @@ use super::auth::AuthenticatedTenant;
 use super::error::ApiResult;
 use super::AppState;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct UsageSummary {
     pub total_bytes: i64,
     pub period_start: String,
     pub period_end: String,
 }
 
+#[utoipa::path(get, path = "/api/v1/usage", tag = "Usage",
+    security(("api_key" = [])),
+    responses((status = 200, body = UsageSummary)))]
 pub async fn get_usage(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,

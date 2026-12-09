@@ -11,20 +11,98 @@ use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
 use super::jobs::CreateJobRequest;
 use super::AppState;
-use crate::domain::entity::Job;
+use crate::domain::entity::{Job, ScrapeJobRequest};
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct SimpleScrapeRequest {
+    pub url: String,
+}
+
+#[utoipa::path(post, path = "/scrape", tag = "Jobs",
+    security(("api_key" = [])), request_body = SimpleScrapeRequest,
+    responses((status = 200, body = Value),
+              (status = 408, description = "Scrape timed out"),
+              (status = 422, description = "Scrape failed")))]
+pub async fn scrape_simple(
+    tenant: AuthenticatedTenant,
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<SimpleScrapeRequest>,
+) -> Result<impl IntoResponse, ApiError> {
+    let request = ScrapeJobRequest {
+        url: body.url,
+        extract: Vec::new(),
+        script: None,
+        workflow: Vec::new(),
+        screenshot: false,
+        include_html: false,
+        wait_ms: 3000,
+        headful: false,
+        geo: None,
+        proxy_strategy: Default::default(),
+        profile_strategy: Default::default(),
+    };
+
+    let job = state
+        .scrape_service
+        .submit_job(&tenant.0, &request, 5, 2, None)
+        .await?;
+
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(60);
+    let mut interval = std::time::Duration::from_millis(100);
+
+    loop {
+        if tokio::time::Instant::now() >= deadline {
+            return Ok((
+                StatusCode::REQUEST_TIMEOUT,
+                Json(serde_json::json!({"error": "scrape timed out", "job_id": job.id})),
+            ));
+        }
+
+        tokio::time::sleep(interval).await;
+        interval = (interval * 2).min(std::time::Duration::from_secs(2));
+
+        let current = state.job_repo.find_by_id(job.id).await?;
+        let Some(current) = current else {
+            return Err(DomainError::NotFound("job disappeared".into()).into());
+        };
+
+        match current.status {
+            JobStatus::Completed => {
+                return Ok((
+                    StatusCode::OK,
+                    Json(serde_json::json!({
+                        "job_id": current.id, "status": "completed", "result": current.result,
+                    })),
+                ));
+            }
+            JobStatus::Failed | JobStatus::Dead => {
+                return Ok((
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(serde_json::json!({
+                        "job_id": current.id, "status": current.status, "error": current.error,
+                    })),
+                ));
+            }
+            _ => {}
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct BatchRequest {
     pub jobs: Vec<CreateJobRequest>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub struct BatchResponse {
     pub job_ids: Vec<Uuid>,
 }
 
+#[utoipa::path(post, path = "/api/v1/jobs/batch", tag = "Jobs",
+    security(("api_key" = [])), request_body = BatchRequest,
+    responses((status = 201, body = BatchResponse)))]
 pub async fn create_batch(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -65,6 +143,10 @@ pub async fn create_batch(
     Ok((StatusCode::CREATED, Json(BatchResponse { job_ids })))
 }
 
+#[utoipa::path(post, path = "/api/v1/jobs/{id}/retry", tag = "Jobs",
+    security(("api_key" = [])),
+    params(("id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, body = Job)))]
 pub async fn retry_job(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -74,11 +156,15 @@ pub async fn retry_job(
     Ok(Json(job))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub struct UpdatePriorityRequest {
     pub priority: i16,
 }
 
+#[utoipa::path(patch, path = "/api/v1/jobs/{id}/priority", tag = "Jobs",
+    security(("api_key" = [])), request_body = UpdatePriorityRequest,
+    params(("id" = Uuid, Path, description = "Job ID")),
+    responses((status = 200, body = Value)))]
 pub async fn update_priority(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
@@ -94,7 +180,7 @@ pub async fn update_priority(
     ))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
 pub struct ScrapeQuery {
     #[serde(default = "default_timeout_ms")]
     pub timeout_ms: u64,
@@ -104,6 +190,11 @@ fn default_timeout_ms() -> u64 {
     60_000
 }
 
+#[utoipa::path(post, path = "/api/v1/scrape", tag = "Jobs",
+    security(("api_key" = [])), params(ScrapeQuery),
+    request_body = CreateJobRequest,
+    responses((status = 200, body = Value),
+              (status = 408, description = "Scrape timed out")))]
 pub async fn scrape_sync(
     tenant: AuthenticatedTenant,
     State(state): State<Arc<AppState>>,
