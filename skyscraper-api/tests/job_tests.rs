@@ -11,7 +11,7 @@ use common::{
     body_json, test_app_with_tenant, test_tenant, MockCarrierClient, MockJobQueue,
     MockJobRepository, MockResponseCache, MockUsageRepository,
 };
-use skyscraper::adapter::http::{router, AppState, ParallaxConfig};
+use skyscraper::adapter::http::{router, AppState, ProxyConfig};
 use skyscraper::infrastructure::metrics::MetricsCollector;
 
 fn build_stateful_app(
@@ -32,7 +32,7 @@ fn build_stateful_app(
         carrier_client: Arc::new(MockCarrierClient),
         scrape_service,
         response_cache: Arc::new(MockResponseCache),
-        parallax_config: ParallaxConfig {
+        proxy_config: ProxyConfig {
             proxy_host: "localhost".into(),
             proxy_port: 1080,
             proxy_pass: "test_pass".into(),

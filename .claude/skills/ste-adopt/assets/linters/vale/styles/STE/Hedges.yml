@@ -1,0 +1,6 @@
+extends: occurrence
+message: "Use 1 hedge or fewer in each sentence (W4.3)."
+level: warning
+scope: sentence
+max: 1
+token: '\b(?:[Mm]ay|[Mm]ight|[Cc]ould|[Ss]hould|[Pp]ossibly|[Pp]robably|[Pp]erhaps|[Ll]ikely|[Uu]nlikely|[Ss]eem|[Ss]eems|[Ss]eemed|[Aa]ppear|[Aa]ppears|[Aa]pparently|[Ss]omewhat|[Ff]airly|[Rr]ather|[Qq]uite|[Rr]elatively|[Pp]otentially|[Aa]rguably|[Pp]resumably|[Gg]enerally|[Tt]ypically)\b'

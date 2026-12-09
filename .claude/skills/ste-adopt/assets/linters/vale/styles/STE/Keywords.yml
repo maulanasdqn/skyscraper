@@ -1,0 +1,9 @@
+extends: substitution
+message: "Use '%s' instead of '%s' (W5.7)."
+level: warning
+ignorecase: false
+swap:
+  'SHALL': 'MUST, or MUST NOT'
+  'REQUIRED': 'MUST'
+  'RECOMMENDED': 'SHOULD, or SHOULD NOT'
+  'OPTIONAL': 'MAY'

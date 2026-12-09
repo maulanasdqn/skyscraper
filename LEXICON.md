@@ -1,0 +1,75 @@
+# Lexicon
+
+This file is the project dictionary for STE and STE-C (rule C9.1).
+Each word in it has one meaning in the whole project.
+The STE checker reads the tables in this file.
+
+Add a row when you use a new domain word.
+A word in the "Technical nouns" table or the "Technical verbs" table overrides the words-to-avoid list of the standard.
+
+## Technical nouns
+
+| Word | Meaning |
+|---|---|
+| tenant | A registered user account that holds an API key, rate limits, and usage records. |
+| job | A unit of work that the queue tracks from creation to completion or failure. |
+| carrier | A remote browser service endpoint that runs scrape requests. |
+| profile | A browser fingerprint configuration that the scraper uses to avoid detection. |
+| scrape | A single page-fetch operation that extracts content from a URL. |
+| queue | The Redis-backed job queue that holds pending, running, and dead jobs. |
+| webhook | An HTTP callback that the system sends to a tenant URL when a job finishes. |
+| proxy | A network relay that routes browser traffic through a different IP address. |
+| selector | A CSS selector string that identifies which page elements to extract. |
+| workflow | An ordered list of browser actions that run before extraction. |
+| circuit breaker | A fault-tolerance mechanism that stops requests to a failing carrier. |
+| dedup | A short-lived cache that coalesces duplicate in-flight requests for the same URL. |
+| throttle | A per-domain rate limiter that caps requests to one origin. |
+| metrics | Counters that track jobs processed, failed, timed out, and cache performance. |
+| cache | A Redis store of recent scrape results, keyed by URL and parameters. |
+| usage | A per-tenant record of bytes transferred and requests made in a billing period. |
+
+## Technical verbs
+
+| Word | Meaning |
+|---|---|
+| scrape | Fetch a page, run selectors, and return the extracted content. |
+| enqueue | Add a job to the Redis queue for later processing. |
+| dequeue | Take the next job from the Redis queue for processing. |
+| retry | Move a failed or dead job back to the pending queue. |
+| crawl | Discover links on a page and create one job per discovered URL. |
+| rotate | Choose a different carrier or profile for the next attempt. |
+| coalesce | Merge duplicate in-flight requests into one and share the result. |
+| throttle | Delay or reject a request to stay within a per-domain rate limit. |
+| validate | Check scraped content for signs of blocking or empty responses. |
+
+## Approved abbreviations
+
+| Word | Meaning |
+|---|---|
+| api | Application programming interface. |
+| url | Uniform resource locator. |
+| id | Identifier. |
+| config | Configuration. |
+| ctx | Context. |
+| err | Error. |
+| rpm | Requests per minute. |
+| ttl | Time to live, in seconds. |
+| ms | Milliseconds. |
+| html | HyperText Markup Language. |
+| css | Cascading Style Sheets. |
+| http | HyperText Transfer Protocol. |
+| json | JavaScript Object Notation. |
+| pr | Pull request. |
+| ci | Continuous integration. |
+
+## Words to avoid
+
+| Word | Use instead |
+|---|---|
+| client | Use `tenant` for a user account, `carrier` for a browser service, and the struct name for code. |
+| handler | Name the function after the action it performs. |
+| manager | Name the struct after what it manages, such as `ProfileRotator` or `ProxySelector`. |
+| helper | Move the logic into the caller or give the function a verb name. |
+| utils | Split into focused modules named after each function. |
+| data | Use `request`, `response`, `payload`, or the domain noun. |
+| info | Use `details`, `summary`, or the domain noun. |

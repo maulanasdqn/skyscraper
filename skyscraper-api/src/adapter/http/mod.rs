@@ -27,7 +27,7 @@ use crate::domain::port::{
 };
 use crate::infrastructure::metrics::MetricsCollector;
 
-pub struct ParallaxConfig {
+pub struct ProxyConfig {
     pub proxy_host: String,
     pub proxy_port: u16,
     pub proxy_pass: String,
@@ -41,7 +41,7 @@ pub struct AppState {
     pub carrier_client: Arc<dyn CarrierClient>,
     pub scrape_service: Arc<dyn ScrapeService>,
     pub response_cache: Arc<dyn ResponseCache>,
-    pub parallax_config: ParallaxConfig,
+    pub proxy_config: ProxyConfig,
     pub admin_key: String,
     pub metrics: Arc<MetricsCollector>,
 }

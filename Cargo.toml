@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["skyscraper-api", "skyscraper-worker"]
+members = ["skyscraper-api", "skyscraper-ui", "skyscraper-worker"]
 
 [workspace.package]
 version = "0.1.0"
@@ -37,9 +37,19 @@ cast_possible_truncation = "allow"
 cast_possible_wrap = "allow"
 cast_precision_loss = "allow"
 cast_sign_loss = "allow"
-struct_excessive_bools = "allow"
+too_many_arguments = "warn"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+excessive_nesting = "warn"
+disallowed_names = "warn"
+min_ident_chars = "warn"
+wrong_self_convention = "warn"
+fn_params_excessive_bools = "warn"
+struct_excessive_bools = "warn"
+unwrap_used = "warn"
 
 [workspace.lints.rust]
+missing_docs = "allow"
 unsafe_code = "deny"
 unused_must_use = "deny"
 unused_imports = "deny"

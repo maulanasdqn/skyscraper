@@ -6,12 +6,12 @@ use sqlx::postgres::PgPoolOptions;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use skyscraper::adapter::http::{self, AppState, ParallaxConfig};
+use skyscraper::adapter::http::{self, AppState, ProxyConfig};
 use skyscraper::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
 use skyscraper::application::scrape_service::ScrapeServiceImpl;
 use skyscraper::domain::port::{JobQueue, ResponseCache};
 use skyscraper::infrastructure::cache::RedisResponseCache;
-use skyscraper::infrastructure::clients::parallax::ParallaxClient;
+use skyscraper::infrastructure::clients::proxy_api::ProxyApiClient;
 use skyscraper::infrastructure::metrics::MetricsCollector;
 use skyscraper::infrastructure::queue::redis_queue::RedisQueue;
 
@@ -45,9 +45,9 @@ async fn main() -> Result<()> {
     let database_url = required_env("DATABASE_URL")?;
     let admin_key = required_env("API_ADMIN_KEY")?;
     let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
-    let parallax_url = env_or("PARALLAX_URL", "http://localhost:3001");
-    let parallax_proxy_host = env_or("PARALLAX_PROXY_HOST", "localhost");
-    let parallax_proxy_port: u16 = env_or("PARALLAX_PROXY_PORT", "1080").parse()?;
+    let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
+    let proxy_host = env_or("PROXY_HOST", "localhost");
+    let proxy_port: u16 = env_or("PROXY_PORT", "1080").parse()?;
     let proxy_pass = required_env("PROXY_PASS")?;
     let listen: SocketAddr = env_or("API_LISTEN", "0.0.0.0:3002").parse()?;
     let cache_ttl: u64 = env_or("CACHE_TTL_SECS", "300").parse()?;
@@ -76,7 +76,7 @@ async fn main() -> Result<()> {
     let tenant_repo = Arc::new(PgTenantRepository::new(pool.clone()));
     let job_repo = Arc::new(PgJobRepository::new(pool.clone()));
     let usage_repo = Arc::new(PgUsageRepository::new(pool.clone()));
-    let carrier_client = Arc::new(ParallaxClient::new(&parallax_url));
+    let carrier_client = Arc::new(ProxyApiClient::new(&proxy_api_url));
     let scrape_service = Arc::new(ScrapeServiceImpl::new(
         job_repo.clone(),
         queue.clone(),
@@ -92,9 +92,9 @@ async fn main() -> Result<()> {
         carrier_client,
         scrape_service,
         response_cache,
-        parallax_config: ParallaxConfig {
-            proxy_host: parallax_proxy_host,
-            proxy_port: parallax_proxy_port,
+        proxy_config: ProxyConfig {
+            proxy_host,
+            proxy_port,
             proxy_pass,
         },
         admin_key,

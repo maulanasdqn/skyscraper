@@ -1,45 +1,12 @@
 # SkyScraper
 
-Multi-tenant scraping API platform built in Rust. Orchestrates [Parallax](https://github.com/maulanasdqn/parallax) (proxy router) and [Cosmium](https://github.com/maulanasdqn/cosmium) (patched browser) to deliver resilient, anti-detection web scraping as a service.
-
-## Architecture
-
-```
-Client → SkyScraper API (:3002)
-           │
-           ├─ Authenticate (API key)
-           ├─ Rate limit (Redis)
-           ├─ Enqueue job (Redis priority queue)
-           │
-      Worker picks up job
-           │
-           ├─ ProxySelector → Parallax (:3001) → pick carrier
-           ├─ ProfileRotator → Cosmium (:3000) → pick fingerprint profile
-           │
-           └─ POST Cosmium /api/scrape
-                 with proxy = socks5://{carrier}-{uuid}:{pass}@parallax:1080
-                 with profile = selected fingerprint profile
-                       │
-                       └─ Patched Chromium → Parallax proxy → Target website
-                                                    │
-                                              Result → SkyScraper → DB → Client
-```
-
-### Ecosystem
-
-| Project | Role | Port |
-|---------|------|------|
-| **SkyScraper** | Scraping API & orchestrator | 3002 |
-| **Parallax** | SOCKS5/HTTP proxy router with carrier-based routing | 1080 (proxy), 3001 (API) |
-| **Cosmium** | Anti-fingerprint patched Chromium browser automation | 3000 |
+Multi-tenant scraping API platform built in Rust.
 
 ## Features
 
 - **Synchronous & asynchronous scraping** — long-poll or fire-and-forget
 - **Batch job submission** — up to 100 URLs per request
 - **Redis job queue** — priority lanes (high/default/low), scheduled jobs, dead-letter queue
-- **Intelligent proxy selection** — geo-aware carrier picking with failure tracking
-- **Profile rotation** — round-robin fingerprint profiles with block avoidance
 - **Multi-tenant** — API key auth, per-tenant rate limits and concurrency limits
 - **Retry with diversification** — rotates carrier + profile on each retry attempt
 - **Usage tracking** — per-tenant bandwidth and request accounting
@@ -49,8 +16,6 @@ Client → SkyScraper API (:3002)
 - Rust 1.85+
 - PostgreSQL 15+
 - Redis 7+
-- [Parallax](https://github.com/maulanasdqn/parallax) running on port 3001/1080
-- [Cosmium](https://github.com/maulanasdqn/cosmium) running on port 3000
 
 ## Configuration
 
@@ -58,15 +23,11 @@ Client → SkyScraper API (:3002)
 # Required
 DATABASE_URL=postgres://user:pass@localhost:5432/skyscraper
 API_ADMIN_KEY=sk_admin_your_secret_key
-PROXY_PASS=shared_secret_matching_parallax
+PROXY_PASS=shared_secret
 
 # Optional (defaults shown)
 API_LISTEN=0.0.0.0:3002
 REDIS_URL=redis://localhost:6379
-PARALLAX_URL=http://localhost:3001
-PARALLAX_PROXY_HOST=localhost
-PARALLAX_PROXY_PORT=1080
-COSMIUM_URL=http://localhost:3000
 WORKER_CONCURRENCY=4
 ```
 
@@ -129,10 +90,7 @@ curl -X POST http://localhost:3002/api/v1/scrape \
   -d '{
     "url": "https://example.com",
     "extract": [".title", ".content"],
-    "screenshot": true,
-    "geo": "US",
-    "proxy_strategy": { "type": "auto" },
-    "profile_strategy": { "type": "auto" }
+    "screenshot": true
   }'
 ```
 
@@ -163,10 +121,11 @@ skyscraper/
 │       │   ├── http/         Axum handlers, auth, routing
 │       │   └── postgres/     Repository implementations
 │       └── infrastructure/
-│           ├── clients/      Parallax & Cosmium HTTP clients
+│           ├── clients/      HTTP clients for external services
 │           ├── queue/        Redis job queue & worker
 │           └── intelligence/ Proxy selector & profile rotator
-└── skyscraper-worker/        Standalone worker binary
+├── skyscraper-worker/        Standalone worker binary
+└── skyscraper-ui/            Native desktop UI (GPUI)
 ```
 
 ## License

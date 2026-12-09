@@ -11,7 +11,7 @@ use chrono::Utc;
 use http_body_util::BodyExt;
 use uuid::Uuid;
 
-use skyscraper::adapter::http::{router, AppState, ParallaxConfig};
+use skyscraper::adapter::http::{router, AppState, ProxyConfig};
 use skyscraper::domain::entity::{QueueStats, RateLimitInfo, Tenant, TenantPlan};
 use skyscraper::domain::error::DomainError;
 use skyscraper::domain::port::JobQueue;
@@ -124,7 +124,7 @@ pub fn test_app_with_tenant_repo(tenant_repo: Arc<MockTenantRepository>) -> Rout
         carrier_client: Arc::new(MockCarrierClient),
         scrape_service: svc,
         response_cache: Arc::new(MockResponseCache),
-        parallax_config: ParallaxConfig {
+        proxy_config: ProxyConfig {
             proxy_host: "localhost".into(),
             proxy_port: 1080,
             proxy_pass: "test_pass".into(),

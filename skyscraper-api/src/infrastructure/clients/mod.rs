@@ -1,3 +1,3 @@
-pub mod cosmium;
-mod cosmium_types;
-pub mod parallax;
+pub mod browser;
+mod browser_types;
+pub mod proxy_api;

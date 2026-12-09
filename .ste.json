@@ -1,0 +1,4 @@
+{
+  "lexicon": "LEXICON.md",
+  "exclude": ["target/*", "tests/fixtures/*"]
+}

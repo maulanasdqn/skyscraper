@@ -9,8 +9,8 @@ use tracing_subscriber::EnvFilter;
 use skyscraper::adapter::postgres::{PgJobRepository, PgTenantRepository, PgUsageRepository};
 use skyscraper::domain::port::{JobQueue, ProfileSelection, ProxySelection, ResponseCache};
 use skyscraper::infrastructure::cache::RedisResponseCache;
-use skyscraper::infrastructure::clients::cosmium::CosmiumClient;
-use skyscraper::infrastructure::clients::parallax::ParallaxClient;
+use skyscraper::infrastructure::clients::browser::BrowserClient;
+use skyscraper::infrastructure::clients::proxy_api::ProxyApiClient;
 use skyscraper::infrastructure::dedup::InflightDedup;
 use skyscraper::infrastructure::domain_throttle::DomainThrottle;
 use skyscraper::infrastructure::intelligence::profile_rotator::ProfileRotator;
@@ -49,12 +49,12 @@ async fn main() -> Result<()> {
 
     let database_url = required_env("DATABASE_URL")?;
     let redis_url = env_or("REDIS_URL", "redis://localhost:6379");
-    let parallax_url = env_or("PARALLAX_URL", "http://localhost:3001");
-    let parallax_proxy_host = env_or("PARALLAX_PROXY_HOST", "localhost");
-    let parallax_proxy_port: u16 = env_or("PARALLAX_PROXY_PORT", "1080").parse()?;
+    let proxy_api_url = env_or("PROXY_API_URL", "http://localhost:3001");
+    let proxy_host = env_or("PROXY_HOST", "localhost");
+    let proxy_port: u16 = env_or("PROXY_PORT", "1080").parse()?;
     let proxy_pass = required_env("PROXY_PASS")?;
-    let cosmium_url = env_or("COSMIUM_URL", "http://localhost:3000");
-    let cosmium_api_key = std::env::var("COSMIUM_API_KEY").ok();
+    let browser_url = env_or("BROWSER_URL", "http://localhost:3000");
+    let browser_api_key = std::env::var("BROWSER_API_KEY").ok();
     let concurrency: usize = env_or("WORKER_CONCURRENCY", "4").parse()?;
     let cache_ttl: u64 = env_or("CACHE_TTL_SECS", "300").parse()?;
     let domain_max_rpm: u32 = env_or("DOMAIN_MAX_RPM", "30").parse()?;
@@ -85,18 +85,18 @@ async fn main() -> Result<()> {
     let usage_repo = Arc::new(PgUsageRepository::new(pool.clone()));
     let webhook = Arc::new(WebhookDelivery::new());
 
-    let parallax_client: Arc<ParallaxClient> = Arc::new(ParallaxClient::new(&parallax_url));
-    let cosmium_client: Arc<CosmiumClient> =
-        Arc::new(CosmiumClient::new(&cosmium_url, cosmium_api_key));
+    let proxy_api_client: Arc<ProxyApiClient> = Arc::new(ProxyApiClient::new(&proxy_api_url));
+    let browser_client: Arc<BrowserClient> =
+        Arc::new(BrowserClient::new(&browser_url, browser_api_key));
 
     let proxy_selector: Arc<dyn ProxySelection> = Arc::new(ProxySelector::new(
-        parallax_client,
-        parallax_proxy_host,
-        parallax_proxy_port,
+        proxy_api_client,
+        proxy_host,
+        proxy_port,
         proxy_pass,
     ));
     let profile_rotator: Arc<dyn ProfileSelection> =
-        Arc::new(ProfileRotator::new(cosmium_client.clone()));
+        Arc::new(ProfileRotator::new(browser_client.clone()));
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
 
@@ -109,7 +109,7 @@ async fn main() -> Result<()> {
         usage_repo,
         proxy_selector,
         profile_rotator,
-        cosmium_client,
+        browser_client,
         response_cache,
         dedup,
         domain_throttle,
