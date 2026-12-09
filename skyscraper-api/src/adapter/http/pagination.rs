@@ -40,34 +40,5 @@ impl<T: Serialize> PaginatedResponse<T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pagination_meta_calculates_pages() {
-        let meta = PaginationMeta::new(1, 20, 55);
-        assert_eq!(meta.total_pages, 3);
-    }
-
-    #[test]
-    fn pagination_meta_exact_division() {
-        let meta = PaginationMeta::new(1, 10, 30);
-        assert_eq!(meta.total_pages, 3);
-    }
-
-    #[test]
-    fn pagination_meta_zero_total() {
-        let meta = PaginationMeta::new(1, 20, 0);
-        assert_eq!(meta.total_pages, 0);
-    }
-
-    #[test]
-    fn paginated_response_serializes() {
-        let resp = PaginatedResponse::new(vec![1, 2, 3], 1, 20, 3);
-        let json = serde_json::to_value(&resp).unwrap();
-        assert_eq!(json["data"], serde_json::json!([1, 2, 3]));
-        assert_eq!(json["pagination"]["page"], 1);
-        assert_eq!(json["pagination"]["total"], 3);
-        assert_eq!(json["pagination"]["total_pages"], 1);
-    }
-}
+#[path = "pagination_tests.rs"]
+mod tests;

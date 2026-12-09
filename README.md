@@ -4,12 +4,12 @@ Multi-tenant scraping API platform built in Rust.
 
 ## Features
 
-- **Synchronous & asynchronous scraping** — long-poll or fire-and-forget
-- **Batch job submission** — up to 100 URLs per request
-- **Redis job queue** — priority lanes (high/default/low), scheduled jobs, dead-letter queue
-- **Multi-tenant** — API key auth, per-tenant rate limits and concurrency limits
-- **Retry with diversification** — rotates carrier + profile on each retry attempt
-- **Usage tracking** — per-tenant bandwidth and request accounting
+- **Synchronous and asynchronous scraping.** Use long-poll or fire-and-forget mode.
+- **Batch job submission.** Send up to 100 URLs per request.
+- **Redis job queue.** Supports priority lanes (high, default, low), scheduled jobs, and a dead-letter queue.
+- **Multi-tenant.** Uses API key auth with per-tenant rate limits and concurrency limits.
+- **Retry with diversification.** Rotates carrier and profile on each retry attempt.
+- **Usage tracking.** Records per-tenant bandwidth and request counts.
 
 ## Prerequisites
 

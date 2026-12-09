@@ -90,7 +90,7 @@ impl SettingsView {
         let client = ApiClient::new(&state.api_base_url, &state.admin_key);
 
         cx.spawn_in(window, async move |this, cx| {
-            let result = client.health().await;
+            let result = client.fetch_health().await;
             this.update(cx, |this, cx| {
                 this.connection_status = Some(match result {
                     Ok(_) => "Connected".to_string(),

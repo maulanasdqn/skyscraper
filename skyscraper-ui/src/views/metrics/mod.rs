@@ -7,6 +7,8 @@ use crate::components::stat_card::StatCard;
 use crate::state::AppState;
 use crate::theme;
 
+mod panels;
+
 pub struct MetricsView {
     app_state: Entity<AppState>,
     metrics: Option<Metrics>,
@@ -36,9 +38,9 @@ impl MetricsView {
         let client = ApiClient::new(&state.api_base_url, &state.admin_key);
 
         cx.spawn_in(window, async move |this, cx| {
-            let metrics = client.get_metrics().await.ok();
-            let queue = client.get_queue_stats().await.ok();
-            let cache = client.get_cache_stats().await.ok();
+            let metrics = client.fetch_metrics().await.ok();
+            let queue = client.fetch_queue_stats().await.ok();
+            let cache = client.fetch_cache_stats().await.ok();
 
             this.update(cx, |this, cx| {
                 this.metrics = metrics;
@@ -54,7 +56,7 @@ impl MetricsView {
 
     fn stat(val: Option<u64>) -> SharedString {
         val.map(|v| v.to_string())
-            .unwrap_or_else(|| "—".to_string())
+            .unwrap_or_else(|| "\u{2014}".to_string())
             .into()
     }
 
@@ -85,7 +87,7 @@ impl Render for MetricsView {
                     "0%".to_string()
                 }
             })
-            .unwrap_or_else(|| "—".to_string())
+            .unwrap_or_else(|| "\u{2014}".to_string())
             .into();
 
         let cache_subtitle: SharedString = self
@@ -148,88 +150,6 @@ impl Render for MetricsView {
                             .child(StatCard::new("Cache Hit", hit_rate).subtitle(cache_subtitle)),
                     ),
             )
-            .child(
-                div()
-                    .flex()
-                    .gap_3()
-                    .child(
-                        div()
-                            .flex_1()
-                            .rounded_xl()
-                            .border_1()
-                            .border_color(rgb(theme::BORDER_SUBTLE))
-                            .bg(rgb(theme::SURFACE_RAISED))
-                            .p_4()
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(rgb(theme::TEXT_MUTED))
-                                    .child("Queue"),
-                            )
-                            .child(Self::queue_row(
-                                "Pending",
-                                Self::stat(self.queue.as_ref().map(|q| q.pending)),
-                                theme::WARNING,
-                            ))
-                            .child(Self::queue_row(
-                                "Processing",
-                                Self::stat(self.queue.as_ref().map(|q| q.processing)),
-                                theme::INFO,
-                            ))
-                            .child(Self::queue_row(
-                                "Scheduled",
-                                Self::stat(self.queue.as_ref().map(|q| q.scheduled)),
-                                theme::TEXT_SECONDARY,
-                            ))
-                            .child(Self::queue_row(
-                                "Dead",
-                                Self::stat(self.queue.as_ref().map(|q| q.dead)),
-                                theme::DANGER,
-                            ))
-                            .child(
-                                Button::new("retry-dead", "Retry Dead")
-                                    .variant(ButtonVariant::Secondary),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .rounded_xl()
-                            .border_1()
-                            .border_color(rgb(theme::BORDER_SUBTLE))
-                            .bg(rgb(theme::SURFACE_RAISED))
-                            .p_4()
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(rgb(theme::TEXT_MUTED))
-                                    .child("Cache"),
-                            )
-                            .child(Self::queue_row(
-                                "Cached URLs",
-                                Self::stat(self.cache.as_ref().map(|c| c.cached_urls)),
-                                theme::TEXT_SECONDARY,
-                            ))
-                            .child(Self::queue_row(
-                                "TTL",
-                                self.cache
-                                    .as_ref()
-                                    .map(|c| format!("{}s", c.ttl_secs))
-                                    .unwrap_or_else(|| "—".to_string())
-                                    .into(),
-                                theme::TEXT_SECONDARY,
-                            ))
-                            .child(
-                                Button::new("flush-cache", "Flush Cache")
-                                    .variant(ButtonVariant::Danger),
-                            ),
-                    ),
-            )
+            .child(self.render_detail_panels())
     }
 }

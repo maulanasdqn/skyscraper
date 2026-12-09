@@ -34,9 +34,9 @@ impl DashboardView {
         let client = ApiClient::new(&state.api_base_url, &state.admin_key);
 
         cx.spawn_in(window, async move |this, cx| {
-            let metrics = client.get_metrics().await.ok();
-            let queue = client.get_queue_stats().await.ok();
-            let cache = client.get_cache_stats().await.ok();
+            let metrics = client.fetch_metrics().await.ok();
+            let queue = client.fetch_queue_stats().await.ok();
+            let cache = client.fetch_cache_stats().await.ok();
 
             this.update(cx, |this, cx| {
                 this.metrics = metrics;
