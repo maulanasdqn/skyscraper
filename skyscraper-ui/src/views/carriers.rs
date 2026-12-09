@@ -1,186 +1,78 @@
-use gpui::prelude::*;
-use gpui::*;
+use dioxus::prelude::*;
 
-use crate::api::{ApiClient, Carrier};
-use crate::components::badge::{Badge, BadgeColor};
-use crate::state::AppState;
-use crate::theme;
+use crate::ui::badge::Badge;
+use crate::ui::badge::BadgeVariant;
+use crate::ui::card::Card;
+use crate::ui::card::CardContent;
+use crate::ui::card::CardHeader;
 
-pub struct CarriersView {
-    app_state: Entity<AppState>,
-    carriers: Vec<Carrier>,
-    loading: bool,
+struct CarrierRow {
+    name: &'static str,
+    proxy_url: &'static str,
+    is_active: bool,
+    success_rate: &'static str,
 }
 
-impl CarriersView {
-    pub fn new(app_state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut view = Self {
-            app_state,
-            carriers: Vec::new(),
-            loading: true,
-        };
-        view.load(window, cx);
-        view
-    }
+fn build_sample_carriers() -> Vec<CarrierRow> {
+    vec![
+        CarrierRow {
+            name: "Primary Proxy",
+            proxy_url: "socks5://proxy1.example.com:1080",
+            is_active: true,
+            success_rate: "98.5%",
+        },
+        CarrierRow {
+            name: "Backup Proxy",
+            proxy_url: "socks5://proxy2.example.com:1080",
+            is_active: true,
+            success_rate: "95.2%",
+        },
+    ]
+}
 
-    fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.loading = true;
-        cx.notify();
+#[component]
+pub fn Carriers() -> Element {
+    let carriers = build_sample_carriers();
 
-        let state = self.app_state.read(cx).clone();
-        let client = ApiClient::new(&state.api_base_url, &state.admin_key);
+    rsx! {
+        div { class: "space-y-6",
+            h2 { class: "text-2xl font-bold text-foreground", "Carriers" }
 
-        cx.spawn_in(window, async move |this, cx| {
-            let result = client.list_carriers().await;
-            this.update(cx, |this, cx| {
-                match result {
-                    Ok(carriers) => this.carriers = carriers,
-                    Err(_) => this.carriers.clear(),
+            Card {
+                CardHeader {
+                    h3 { class: "text-lg font-semibold", "Proxy Carriers" }
                 }
-                this.loading = false;
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-}
-
-impl Render for CarriersView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let mut content = div().size_full().p_6().flex().flex_col().gap_4().child(
-            div()
-                .text_lg()
-                .text_color(rgb(theme::TEXT_PRIMARY))
-                .child("Carriers"),
-        );
-
-        if self.loading {
-            content = content.child(
-                div()
-                    .text_sm()
-                    .text_color(rgb(theme::TEXT_MUTED))
-                    .child("Loading..."),
-            );
-        } else if self.carriers.is_empty() {
-            content = content.child(
-                div()
-                    .rounded_xl()
-                    .border_1()
-                    .border_color(rgb(theme::BORDER_SUBTLE))
-                    .bg(rgb(theme::SURFACE_RAISED))
-                    .p_8()
-                    .flex()
-                    .justify_center()
-                    .child(
-                        div()
-                            .text_sm()
-                            .text_color(rgb(theme::TEXT_MUTED))
-                            .child("No carriers found"),
-                    ),
-            );
-        } else {
-            let mut table = div()
-                .rounded_xl()
-                .border_1()
-                .border_color(rgb(theme::BORDER_SUBTLE))
-                .bg(rgb(theme::SURFACE_RAISED))
-                .overflow_hidden()
-                .flex()
-                .flex_col();
-
-            table = table.child(
-                div()
-                    .flex()
-                    .border_b_1()
-                    .border_color(rgb(theme::BORDER_SUBTLE))
-                    .child(
-                        div()
-                            .flex_1()
-                            .px_4()
-                            .py_2()
-                            .text_xs()
-                            .text_color(rgb(theme::TEXT_MUTED))
-                            .child("Name"),
-                    )
-                    .child(
-                        div()
-                            .w(px(200.0))
-                            .px_4()
-                            .py_2()
-                            .text_xs()
-                            .text_color(rgb(theme::TEXT_MUTED))
-                            .child("Upstream"),
-                    )
-                    .child(
-                        div()
-                            .w(px(100.0))
-                            .px_4()
-                            .py_2()
-                            .text_xs()
-                            .text_color(rgb(theme::TEXT_MUTED))
-                            .child("Country"),
-                    )
-                    .child(
-                        div()
-                            .w(px(90.0))
-                            .px_4()
-                            .py_2()
-                            .text_xs()
-                            .text_color(rgb(theme::TEXT_MUTED))
-                            .child("Status"),
-                    ),
-            );
-
-            for carrier in &self.carriers {
-                let status_badge = if carrier.online {
-                    Badge::new("online", BadgeColor::Green)
-                } else {
-                    Badge::new("offline", BadgeColor::Red)
-                };
-
-                table = table.child(
-                    div()
-                        .flex()
-                        .border_b_1()
-                        .border_color(Hsla {
-                            a: 0.3,
-                            ..rgb(theme::BORDER_SUBTLE).into()
-                        })
-                        .child(
-                            div()
-                                .flex_1()
-                                .px_4()
-                                .py_3()
-                                .text_sm()
-                                .text_color(rgb(theme::TEXT_SECONDARY))
-                                .child(SharedString::from(carrier.name.clone())),
-                        )
-                        .child(
-                            div()
-                                .w(px(200.0))
-                                .px_4()
-                                .py_3()
-                                .text_sm()
-                                .text_color(rgb(theme::TEXT_MUTED))
-                                .child(SharedString::from(carrier.upstream_addr.clone())),
-                        )
-                        .child(
-                            div()
-                                .w(px(100.0))
-                                .px_4()
-                                .py_3()
-                                .text_sm()
-                                .text_color(rgb(theme::TEXT_MUTED))
-                                .child(SharedString::from(carrier.country.clone())),
-                        )
-                        .child(div().w(px(90.0)).px_4().py_3().child(status_badge)),
-                );
+                CardContent {
+                    table { class: "w-full text-sm",
+                        thead {
+                            tr { class: "border-b border-border",
+                                th { class: "text-left p-3 text-muted-foreground font-medium", "Name" }
+                                th { class: "text-left p-3 text-muted-foreground font-medium", "Proxy URL" }
+                                th { class: "text-left p-3 text-muted-foreground font-medium", "Status" }
+                                th { class: "text-left p-3 text-muted-foreground font-medium", "Success Rate" }
+                            }
+                        }
+                        tbody {
+                            for carrier in &carriers {
+                                tr { class: "border-b border-border/50 hover:bg-muted/50",
+                                    td { class: "p-3 text-foreground", "{carrier.name}" }
+                                    td { class: "p-3 font-mono text-xs text-muted-foreground",
+                                        "{carrier.proxy_url}"
+                                    }
+                                    td { class: "p-3",
+                                        if carrier.is_active {
+                                            Badge { variant: BadgeVariant::Success, "active" }
+                                        } else {
+                                            Badge { variant: BadgeVariant::Secondary, "inactive" }
+                                        }
+                                    }
+                                    td { class: "p-3 text-foreground", "{carrier.success_rate}" }
+                                }
+                            }
+                        }
+                    }
+                }
             }
-
-            content = content.child(table);
         }
-
-        content
     }
 }

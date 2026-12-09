@@ -5,11 +5,21 @@ edition.workspace = true
 authors.workspace = true
 
 [dependencies]
-gpui = "0.2.2"
-anyhow = "1"
-reqwest = { workspace = true }
+dioxus = { version = "0.7", features = ["router", "fullstack"] }
+tw_merge = "0.1"
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dependencies.reqwest]
+version = "0.12"
+default-features = false
+features = ["json", "rustls-tls"]
+optional = true
+
+[features]
+default = ["web"]
+web = ["dioxus/web"]
+server = ["dioxus/server", "dep:reqwest"]
 
 [lints]
 workspace = true

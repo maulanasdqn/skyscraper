@@ -1,8 +1,17 @@
-pub mod carriers;
-pub mod dashboard;
-pub mod job_detail;
-pub mod jobs;
-pub mod metrics;
-pub mod scrape;
-pub mod settings;
-pub mod tenants;
+mod carriers;
+mod dashboard;
+mod job_detail;
+mod jobs;
+mod metrics;
+mod playground;
+mod settings;
+mod tenants;
+
+pub use carriers::Carriers;
+pub use dashboard::Dashboard;
+pub use job_detail::JobDetail;
+pub use jobs::Jobs;
+pub use metrics::Metrics;
+pub use playground::Playground;
+pub use settings::Settings;
+pub use tenants::Tenants;
