@@ -50,6 +50,7 @@ pub struct PaginatedJobs {
         crate::domain::job_status::JobStatus,
         super::jobs::CreateJobRequest,
         super::jobs_extra::SimpleScrapeRequest,
+        super::jobs_extra::SimpleScrapeResponse,
         super::jobs_extra::BatchRequest,
         super::jobs_extra::BatchResponse,
         super::jobs_extra::UpdatePriorityRequest,

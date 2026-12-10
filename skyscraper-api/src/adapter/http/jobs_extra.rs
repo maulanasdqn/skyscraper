@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -11,7 +12,7 @@ use super::auth::AuthenticatedTenant;
 use super::error::{ApiError, ApiResult};
 use super::jobs::CreateJobRequest;
 use super::AppState;
-use crate::domain::entity::{Job, ScrapeJobRequest};
+use crate::domain::entity::Job;
 use crate::domain::error::DomainError;
 use crate::domain::job_status::JobStatus;
 
@@ -20,74 +21,69 @@ pub struct SimpleScrapeRequest {
     pub url: String,
 }
 
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub struct SimpleScrapeResponse {
+    pub url: String,
+    pub final_url: String,
+    pub status: u16,
+    pub html: String,
+    pub html_length: usize,
+    pub elapsed_ms: u64,
+}
+
+static SIMPLE_CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+
+fn build_simple_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(10))
+        .timeout(std::time::Duration::from_secs(30))
+        .redirect(reqwest::redirect::Policy::limited(10))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36")
+        .build()
+        .expect("failed to build simple scrape client")
+}
+
 #[utoipa::path(post, path = "/scrape", tag = "Jobs",
     security(("api_key" = [])), request_body = SimpleScrapeRequest,
-    responses((status = 200, body = Value),
-              (status = 408, description = "Scrape timed out"),
-              (status = 422, description = "Scrape failed")))]
+    responses(
+        (status = 200, body = SimpleScrapeResponse),
+        (status = 422, description = "Scrape failed"),
+    ))]
 pub async fn scrape_simple(
-    tenant: AuthenticatedTenant,
-    State(state): State<Arc<AppState>>,
+    _tenant: AuthenticatedTenant,
     Json(body): Json<SimpleScrapeRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let request = ScrapeJobRequest {
-        url: body.url,
-        extract: Vec::new(),
-        script: None,
-        workflow: Vec::new(),
-        screenshot: false,
-        include_html: false,
-        wait_ms: 3000,
-        headful: false,
-        geo: None,
-        proxy_strategy: Default::default(),
-        profile_strategy: Default::default(),
-    };
+    let client = SIMPLE_CLIENT.get_or_init(build_simple_client);
+    let started = Instant::now();
 
-    let job = state
-        .scrape_service
-        .submit_job(&tenant.0, &request, 5, 2, None)
-        .await?;
+    let response = client
+        .get(&body.url)
+        .send()
+        .await
+        .map_err(|e| DomainError::Upstream(format!("fetch failed: {e}")))?;
 
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(60);
-    let mut interval = std::time::Duration::from_millis(100);
+    let status = response.status().as_u16();
+    let final_url = response.url().to_string();
 
-    loop {
-        if tokio::time::Instant::now() >= deadline {
-            return Ok((
-                StatusCode::REQUEST_TIMEOUT,
-                Json(serde_json::json!({"error": "scrape timed out", "job_id": job.id})),
-            ));
-        }
+    let html = response
+        .text()
+        .await
+        .map_err(|e| DomainError::Upstream(format!("failed to read body: {e}")))?;
 
-        tokio::time::sleep(interval).await;
-        interval = (interval * 2).min(std::time::Duration::from_secs(2));
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    let html_length = html.len();
 
-        let current = state.job_repo.find_by_id(job.id).await?;
-        let Some(current) = current else {
-            return Err(DomainError::NotFound("job disappeared".into()).into());
-        };
-
-        match current.status {
-            JobStatus::Completed => {
-                return Ok((
-                    StatusCode::OK,
-                    Json(serde_json::json!({
-                        "job_id": current.id, "status": "completed", "result": current.result,
-                    })),
-                ));
-            }
-            JobStatus::Failed | JobStatus::Dead => {
-                return Ok((
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    Json(serde_json::json!({
-                        "job_id": current.id, "status": current.status, "error": current.error,
-                    })),
-                ));
-            }
-            _ => {}
-        }
-    }
+    Ok((
+        StatusCode::OK,
+        Json(SimpleScrapeResponse {
+            url: body.url,
+            final_url,
+            status,
+            html,
+            html_length,
+            elapsed_ms,
+        }),
+    ))
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
