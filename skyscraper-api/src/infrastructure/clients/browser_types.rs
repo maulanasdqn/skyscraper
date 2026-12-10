@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::domain::entity::WorkflowStep;
 
 #[derive(Serialize)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct BrowserScrapeRequest<'a> {
     pub url: &'a str,
     pub profile: &'a str,

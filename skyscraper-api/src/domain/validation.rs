@@ -96,11 +96,7 @@ fn is_private_host(host: &str) -> bool {
             || is_cgnat(ip);
     }
 
-    if is_internal_tld(host) {
-        return true;
-    }
-
-    false
+    is_internal_tld(host)
 }
 
 fn is_internal_tld(host: &str) -> bool {
