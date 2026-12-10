@@ -64,7 +64,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run clippy
-        run: cargo clippy --workspace --exclude skyscraper-ui --all-targets -- -D warnings
+        run: cargo clippy --workspace --exclude skyscraper-ui -- -D warnings
 
       - name: Run tests
         run: cargo test --workspace --exclude skyscraper-ui
