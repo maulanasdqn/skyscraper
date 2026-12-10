@@ -80,10 +80,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/crawl", post(crawl::create_crawl));
 
     Router::new()
-        .merge(SwaggerUi::new("/docs").url(
-            "/api-docs/openapi.json",
-            openapi::ApiDoc::openapi(),
-        ))
+        .merge(SwaggerUi::new("/docs").url("/api-docs/openapi.json", openapi::ApiDoc::openapi()))
         .route("/scrape", post(jobs_extra::scrape_simple))
         .route("/api/v1/health", get(health::health))
         .route("/api/v1/health/ready", get(health::readiness))

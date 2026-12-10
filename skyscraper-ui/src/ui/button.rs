@@ -14,19 +14,13 @@ pub enum ButtonVariant {
 impl ButtonVariant {
     fn as_class(&self) -> &'static str {
         match self {
-            Self::Default => {
-                "bg-primary text-primary-foreground hover:bg-primary/90"
-            }
-            Self::Secondary => {
-                "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-            }
+            Self::Default => "bg-primary text-primary-foreground hover:bg-primary/90",
+            Self::Secondary => "bg-secondary text-secondary-foreground hover:bg-secondary/80",
             Self::Destructive => {
                 "bg-destructive text-destructive-foreground hover:bg-destructive/90"
             }
             Self::Ghost => "hover:bg-accent hover:text-accent-foreground",
-            Self::Outline => {
-                "border border-input bg-background hover:bg-accent"
-            }
+            Self::Outline => "border border-input bg-background hover:bg-accent",
         }
     }
 }

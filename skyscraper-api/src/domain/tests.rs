@@ -38,9 +38,7 @@ mod job_status_transitions {
 }
 
 mod scrape_job_request_serde {
-    use super::super::entity::{
-        ProfileStrategy, ProxyStrategy, ScrapeJobRequest, WorkflowStep,
-    };
+    use super::super::entity::{ProfileStrategy, ProxyStrategy, ScrapeJobRequest, WorkflowStep};
 
     #[test]
     fn minimal_json_uses_defaults() {

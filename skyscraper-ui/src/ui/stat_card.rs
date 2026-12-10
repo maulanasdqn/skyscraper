@@ -4,11 +4,7 @@ use crate::ui::card::Card;
 use crate::ui::card::CardContent;
 
 #[component]
-pub fn StatCard(
-    label: String,
-    value: String,
-    #[props(default)] description: String,
-) -> Element {
+pub fn StatCard(label: String, value: String, #[props(default)] description: String) -> Element {
     rsx! {
         Card {
             CardContent { class: "p-6",

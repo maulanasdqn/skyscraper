@@ -2,8 +2,8 @@ use serde::Serialize;
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::{Modify, OpenApi};
 
-use crate::domain::entity::Job;
 use super::pagination::PaginationMeta;
+use crate::domain::entity::Job;
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct PaginatedJobs {
